@@ -4,26 +4,38 @@ using Game.Modding;
 using Game.Settings;
 using PrefabAssetFixes.Systems;
 using StarQ.Shared.Extensions;
+using StarQ.Shared.Generators;
 using Unity.Entities;
 
 namespace PrefabAssetFixes
 {
-    [FileLocation("ModsSettings\\StarQ\\" + nameof(PrefabAssetFixes))]
+    [GenerateSettingCommonAttribute]
     [SettingsUIGroupOrder(FunctionalGroup, VisualGroup, LogTab)]
     [SettingsUIShowGroupName(FunctionalGroup, VisualGroup)]
-    public class Setting : ModSetting
+    public partial class Setting : ModSetting
     {
-        public Setting(IMod mod)
-            : base(mod) => SetDefaults();
+        public override void SetDefaults()
+        {
+            Prison = true;
+            Hospital = true;
+            HoveringPoles = true;
+            USSWHospital = true;
+            //SolarParking = true;
+            RSClinic = true;
+            LHTBusStation02 = true;
+            LHTTaxiDepot01 = true;
+            LHTTramDepot01 = true;
+            LHTCargoHarbor01 = true;
+            RHTBusStation01 = true;
+            NLLowHousehold = true;
+            AdditionalTransformers = true;
+            FRCiltyHall = true;
+            IndustrialCompanyWorker = 1;
+            //disableSolar = false;
+        }
 
-        public const string GeneralTab = "GeneralTab";
         public const string FunctionalGroup = "FunctionalGroup";
         public const string VisualGroup = "VisualGroup";
-
-        public const string AboutTab = "AboutTab";
-        public const string InfoGroup = "InfoGroup";
-
-        public const string LogTab = "LogTab";
 
         [Exclude]
         public AssetFixSystem assetFixSystem =
@@ -46,7 +58,7 @@ namespace PrefabAssetFixes
             set
             {
                 _indWorker = value;
-                assetFixSystem.UpdateIndustrialWorker(true, value);
+                assetFixSystem.UpdateIndustrialWorker(true, value == 0 ? 1 : value);
             }
         }
 
@@ -108,24 +120,24 @@ namespace PrefabAssetFixes
             }
         }
 
-        [Exclude]
-        [SettingsUIHidden]
-        private bool disableSolar = false;
+        //[Exclude]
+        //[SettingsUIHidden]
+        //private bool disableSolar = false;
 
-        [Exclude]
-        private bool _solarParking;
+        //[Exclude]
+        //private bool _solarParking;
 
-        [SettingsUIDisableByCondition(typeof(Setting), nameof(disableSolar))]
-        [SettingsUISection(GeneralTab, FunctionalGroup)]
-        public bool SolarParking
-        {
-            get => _solarParking;
-            set
-            {
-                _solarParking = value;
-                assetFixSystem.FixParkingLotSolar(value);
-            }
-        }
+        //[SettingsUIDisableByCondition(typeof(Setting), nameof(disableSolar))]
+        //[SettingsUISection(GeneralTab, FunctionalGroup)]
+        //public bool SolarParking
+        //{
+        //    get => _solarParking;
+        //    set
+        //    {
+        //        _solarParking = value;
+        //        assetFixSystem.FixParkingLotSolar(value);
+        //    }
+        //}
 
         [Exclude]
         private bool _rs_clinic;
@@ -268,58 +280,6 @@ namespace PrefabAssetFixes
 
         private bool Has_DLC_MA() => !assetFixSystem.IsActive(AssetFixSystem.PackType.DLC_MA);
 
-        public override void SetDefaults()
-        {
-            Prison = true;
-            Hospital = true;
-            HoveringPoles = true;
-            USSWHospital = true;
-            SolarParking = true;
-            RSClinic = true;
-            LHTBusStation02 = true;
-            LHTTaxiDepot01 = true;
-            LHTTramDepot01 = true;
-            LHTCargoHarbor01 = true;
-            RHTBusStation01 = true;
-            NLLowHousehold = true;
-            AdditionalTransformers = true;
-            FRCiltyHall = true;
-            IndustrialCompanyWorker = 1;
-            disableSolar = false;
-        }
-
-        [Exclude]
-        public int ModStateVersion => 0;
-
-        [SettingsUIValueVersion(typeof(Setting), nameof(ModStateVersion))]
-        [SettingsUISection(AboutTab, InfoGroup)]
-        public string ModState => Mod.State;
-
-        [SettingsUISection(AboutTab, InfoGroup)]
-        public string NameText => Mod.Name;
-
-        [SettingsUISection(AboutTab, InfoGroup)]
-        public string VersionText => VariableHelper.AddDevSuffix(Mod.Version);
-
-        [SettingsUISection(AboutTab, InfoGroup)]
-        public string AuthorText => VariableHelper.StarQ;
-
-        [SettingsUIButton]
-        [SettingsUIButtonGroup("Social")]
-        [SettingsUISection(AboutTab, InfoGroup)]
-        public bool BMaCLink
-        {
-            set => VariableHelper.OpenBMAC();
-        }
-
-        [SettingsUIButton]
-        [SettingsUIButtonGroup("Social")]
-        [SettingsUISection(AboutTab, InfoGroup)]
-        public bool Discord
-        {
-            set => VariableHelper.OpenDiscord("1390407455522951228");
-        }
-
 #if DEBUG
         [SettingsUIButton]
         [SettingsUISection(AboutTab, InfoGroup)]
@@ -328,25 +288,5 @@ namespace PrefabAssetFixes
             set => WorldHelper.GetSystem<TestSystem>().Test();
         }
 #endif
-
-        [SettingsUIMultilineText]
-        [SettingsUIDisplayName(typeof(LogHelper), nameof(LogHelper.LogText))]
-        [SettingsUISection(LogTab, "")]
-        public string LogText => string.Empty;
-
-        [Exclude]
-        [SettingsUIHidden]
-        public bool IsLogMissing
-        {
-            get => VariableHelper.CheckLog(Mod.Id);
-        }
-
-        [SettingsUIButton]
-        [SettingsUIDisableByCondition(typeof(Setting), nameof(IsLogMissing))]
-        [SettingsUISection(LogTab, "")]
-        public bool OpenLog
-        {
-            set => VariableHelper.OpenLog(Mod.Id);
-        }
     }
 }

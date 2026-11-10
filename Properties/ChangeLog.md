@@ -1,2 +1,2 @@
-- Updated description of the Solar Fix popups.
-- Added missing translations. Contribute more translations with the Crowdin project linked.
+- Added safety check to prevent 0 values for worker multiplier.
+- Reduced code and process cluters.

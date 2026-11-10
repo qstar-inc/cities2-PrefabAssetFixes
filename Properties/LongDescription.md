@@ -3,9 +3,9 @@ This mod makes simple fixes that prevents some assets from functioning or just t
 
 ## Current Fixes:
 ### Vanilla
-* Prison's Van Count: Change the vanilla Prison's Prison Van capacity from 10 to 20 to fill up all the service vehicle parkings.
+* Industrial Company Worker Multiplier: Boost the default max employee per tile for every industrial and office companies. Also increases the resource production proportionally to avoid bankruptcy.
+* Prison's Van Count: Change the vanilla Prison's Van capacity from 10 to 20 to fill up all the service vehicle parkings.
 * Hospital Service Parking: Change the vanilla Hospitals' service vehicle parking count from 10 to 30.
-* [TEMPORARILY DISABLED] Solar Panel Parking Lot: Add small electricity production to the vanilla parking lot's with solar panel, small 250KW and medium 750KW.
 * Small Bus Station for LHT: Reverse Small Bus Station networks for Left Hand Traffic.
 * Taxi Depot for LHT: Reverse Taxi Depot networks for Left Hand Traffic.
 * Tram Depot for LHT: Reverse Tram Depot networks for Left Hand Traffic.

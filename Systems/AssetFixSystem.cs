@@ -15,17 +15,6 @@ using Unity.Mathematics;
 
 namespace PrefabAssetFixes.Systems
 {
-    public enum ModState
-    {
-        None,
-        Ready,
-
-        //Incompatible,
-        SetNone,
-        SetSome,
-        SetAll,
-    }
-
     public partial class AssetFixSystem : GameSystemBase
     {
 #nullable disable
@@ -35,7 +24,6 @@ namespace PrefabAssetFixes.Systems
         public static int totalCount = 0;
 
         public static bool firstPass = true;
-        public static bool systemDisposed = false;
         public static bool systemReady = false;
 
         private readonly Dictionary<string, float> polePositions = new();
@@ -87,6 +75,7 @@ namespace PrefabAssetFixes.Systems
             ModHelper.AddAfterActivePlaysetOrModStatusChanged(CheckCount);
             CheckCount();
             Enabled = true;
+            systemReady = true;
         }
 
         public bool IsActive(PackType packType)
@@ -208,7 +197,10 @@ namespace PrefabAssetFixes.Systems
 
         protected override void OnGameLoadingComplete(Purpose purpose, GameMode mode)
         {
-            if (Mod.m_Setting.IndustrialCompanyWorker == 20)
+            if (
+                Mod.m_Setting.IndustrialCompanyWorker == 20
+                || Mod.m_Setting.IndustrialCompanyWorker == 0
+            )
                 Mod.m_Setting.IndustrialCompanyWorker = 1;
             Enabled = true;
             base.OnGameLoadingComplete(purpose, mode);
@@ -219,10 +211,7 @@ namespace PrefabAssetFixes.Systems
         protected override void OnGamePreload(Purpose purpose, GameMode mode)
         {
             CheckCount();
-            if (systemDisposed || prefabSystem == null)
-                return;
-
-            if (!systemReady)
+            if (!systemReady || prefabSystem == null)
                 return;
 
             if (mode == GameMode.Editor)
@@ -248,7 +237,6 @@ namespace PrefabAssetFixes.Systems
 
             firstPass = false;
             StartFixes();
-            SetState();
             base.OnGamePreload(purpose, mode);
         }
 
@@ -287,27 +275,16 @@ namespace PrefabAssetFixes.Systems
             if (settings.FRCiltyHall && IsActive(PackType.RP_FR))
                 FixFRCityHall();
             if (settings.IndustrialCompanyWorker != 1)
-                UpdateIndustrialWorker(true, settings.IndustrialCompanyWorker);
+                UpdateIndustrialWorker(
+                    true,
+                    settings.IndustrialCompanyWorker == 0 ? 1 : settings.IndustrialCompanyWorker
+                );
         }
 
         protected override void OnUpdate()
         {
             FixSaveFromSolar();
             Enabled = false;
-        }
-
-        public static void SetState()
-        {
-            if (
-                Mod.modState == ModState.None
-                //|| Mod.modState == ModState.Incompatible
-                || firstPass
-                || systemDisposed
-                || !systemReady
-            )
-                return;
-            Mod.UpdateState();
-            LogHelper.SendLog($"{changeCount} changes set");
         }
 
         public void FixPrison01(bool active = true)
@@ -342,7 +319,6 @@ namespace PrefabAssetFixes.Systems
                 {
                     EntityManager.SetComponentData(selectedPrefab, pvd);
                     LogHelper.SendLog("Prison01 fix completed", LogLevel.DEVD);
-                    SetState();
                 }
             }
         }
@@ -403,7 +379,6 @@ namespace PrefabAssetFixes.Systems
                 if (changed)
                 {
                     LogHelper.SendLog("Hostipal01 fix completed", LogLevel.DEVD);
-                    SetState();
                 }
             }
         }
@@ -463,7 +438,6 @@ namespace PrefabAssetFixes.Systems
             {
                 changeCount += active ? 1 : -1;
                 isPolesSet = active;
-                SetState();
             }
         }
 
@@ -634,130 +608,129 @@ namespace PrefabAssetFixes.Systems
             if (changed)
             {
                 LogHelper.SendLog("USSW_Hospital fix completed", LogLevel.DEVD);
-                SetState();
             }
         }
 
-        public void FixParkingLotSolar(bool active = true)
-        {
-            return;
-            //if (!systemReady)
-            //    return;
-            //if (!active && !isSolarParkingSet)
-            //    return;
-            //if (
-            //    PrefabHelper.TryGetEntity(
-            //        new PrefabID(nameof(BuildingPrefab), "ParkingLot12"),
-            //        out Entity ParkingLot12Entity
-            //    )
-            //    && PrefabHelper.TryGetEntity(
-            //        new PrefabID(nameof(BuildingPrefab), "ParkingLot13"),
-            //        out Entity ParkingLot13Entity
-            //    )
-            //    && PrefabHelper.TryGetEntity(
-            //        new PrefabID("PowerLinePrefab", "Low-voltage Marker"),
-            //        out Entity powerLineEntity
-            //    )
-            //)
-            //{
-            //    bool changed = false;
+        //public void FixParkingLotSolar(bool active = true)
+        //{
+        //    return;
+        //if (!systemReady)
+        //    return;
+        //if (!active && !isSolarParkingSet)
+        //    return;
+        //if (
+        //    PrefabHelper.TryGetEntity(
+        //        new PrefabID(nameof(BuildingPrefab), "ParkingLot12"),
+        //        out Entity ParkingLot12Entity
+        //    )
+        //    && PrefabHelper.TryGetEntity(
+        //        new PrefabID(nameof(BuildingPrefab), "ParkingLot13"),
+        //        out Entity ParkingLot13Entity
+        //    )
+        //    && PrefabHelper.TryGetEntity(
+        //        new PrefabID("PowerLinePrefab", "Low-voltage Marker"),
+        //        out Entity powerLineEntity
+        //    )
+        //)
+        //{
+        //    bool changed = false;
 
-            //    if (!active && !firstPass)
-            //    {
-            //        EntityManager.RemoveComponent<SolarPoweredData>(ParkingLot12Entity);
-            //        EntityManager.RemoveComponent<SolarPoweredData>(ParkingLot13Entity);
-            //        EntityManager.RemoveComponent<PowerPlantData>(ParkingLot12Entity);
-            //        EntityManager.RemoveComponent<PowerPlantData>(ParkingLot13Entity);
+        //    if (!active && !firstPass)
+        //    {
+        //        EntityManager.RemoveComponent<SolarPoweredData>(ParkingLot12Entity);
+        //        EntityManager.RemoveComponent<SolarPoweredData>(ParkingLot13Entity);
+        //        EntityManager.RemoveComponent<PowerPlantData>(ParkingLot12Entity);
+        //        EntityManager.RemoveComponent<PowerPlantData>(ParkingLot13Entity);
 
-            //        if (
-            //            EntityManager.TryGetBuffer(
-            //                ParkingLot12Entity,
-            //                false,
-            //                out DynamicBuffer<SubNet> osni1
-            //            )
-            //        )
-            //        {
-            //            for (int i = osni1.Length - 1; i >= 0; i--)
-            //            {
-            //                if (osni1[i].m_Prefab == powerLineEntity)
-            //                {
-            //                    osni1.RemoveAt(i);
-            //                    break;
-            //                }
-            //            }
-            //        }
+        //        if (
+        //            EntityManager.TryGetBuffer(
+        //                ParkingLot12Entity,
+        //                false,
+        //                out DynamicBuffer<SubNet> osni1
+        //            )
+        //        )
+        //        {
+        //            for (int i = osni1.Length - 1; i >= 0; i--)
+        //            {
+        //                if (osni1[i].m_Prefab == powerLineEntity)
+        //                {
+        //                    osni1.RemoveAt(i);
+        //                    break;
+        //                }
+        //            }
+        //        }
 
-            //        if (
-            //            EntityManager.TryGetBuffer(
-            //                ParkingLot13Entity,
-            //                false,
-            //                out DynamicBuffer<SubNet> osni2
-            //            )
-            //        )
-            //        {
-            //            for (int i = osni2.Length - 1; i >= 0; i--)
-            //            {
-            //                if (osni2[i].m_Prefab == powerLineEntity)
-            //                {
-            //                    osni2.RemoveAt(i);
-            //                    break;
-            //                }
-            //            }
-            //        }
+        //        if (
+        //            EntityManager.TryGetBuffer(
+        //                ParkingLot13Entity,
+        //                false,
+        //                out DynamicBuffer<SubNet> osni2
+        //            )
+        //        )
+        //        {
+        //            for (int i = osni2.Length - 1; i >= 0; i--)
+        //            {
+        //                if (osni2[i].m_Prefab == powerLineEntity)
+        //                {
+        //                    osni2.RemoveAt(i);
+        //                    break;
+        //                }
+        //            }
+        //        }
 
-            //        changeCount--;
-            //        isSolarParkingSet = false;
-            //        changed = true;
-            //    }
-            //    else if (active)
-            //    {
-            //        float3 f3 = new(0, 0, 12);
-            //        SubNet marker = new()
-            //        {
-            //            m_Prefab = powerLineEntity,
-            //            m_Curve = new Colossal.Mathematics.Bezier4x3(f3, f3, f3, f3),
-            //            m_NodeIndex = new int2(999, 999),
-            //            m_ParentMesh = new int2(-1, -1),
-            //            m_Snapping = new bool2(true, false),
-            //        };
+        //        changeCount--;
+        //        isSolarParkingSet = false;
+        //        changed = true;
+        //    }
+        //    else if (active)
+        //    {
+        //        float3 f3 = new(0, 0, 12);
+        //        SubNet marker = new()
+        //        {
+        //            m_Prefab = powerLineEntity,
+        //            m_Curve = new Colossal.Mathematics.Bezier4x3(f3, f3, f3, f3),
+        //            m_NodeIndex = new int2(999, 999),
+        //            m_ParentMesh = new int2(-1, -1),
+        //            m_Snapping = new bool2(true, false),
+        //        };
 
-            //        SolarPoweredData solarPoweredData1 = new() { m_Production = 2500 };
-            //        SolarPoweredData solarPoweredData2 = new() { m_Production = 7500 };
+        //        SolarPoweredData solarPoweredData1 = new() { m_Production = 2500 };
+        //        SolarPoweredData solarPoweredData2 = new() { m_Production = 7500 };
 
-            //        EntityManager.AddComponentData(ParkingLot12Entity, solarPoweredData1);
-            //        EntityManager.AddComponent<PowerPlantData>(ParkingLot12Entity);
-            //        if (
-            //            EntityManager.TryGetBuffer(
-            //                ParkingLot12Entity,
-            //                false,
-            //                out DynamicBuffer<SubNet> osni1
-            //            )
-            //        )
-            //            osni1.Add(marker);
+        //        EntityManager.AddComponentData(ParkingLot12Entity, solarPoweredData1);
+        //        EntityManager.AddComponent<PowerPlantData>(ParkingLot12Entity);
+        //        if (
+        //            EntityManager.TryGetBuffer(
+        //                ParkingLot12Entity,
+        //                false,
+        //                out DynamicBuffer<SubNet> osni1
+        //            )
+        //        )
+        //            osni1.Add(marker);
 
-            //        EntityManager.AddComponentData(ParkingLot13Entity, solarPoweredData2);
-            //        EntityManager.AddComponent<PowerPlantData>(ParkingLot13Entity);
-            //        if (
-            //            EntityManager.TryGetBuffer(
-            //                ParkingLot13Entity,
-            //                false,
-            //                out DynamicBuffer<SubNet> osni2
-            //            )
-            //        )
-            //            osni2.Add(marker);
+        //        EntityManager.AddComponentData(ParkingLot13Entity, solarPoweredData2);
+        //        EntityManager.AddComponent<PowerPlantData>(ParkingLot13Entity);
+        //        if (
+        //            EntityManager.TryGetBuffer(
+        //                ParkingLot13Entity,
+        //                false,
+        //                out DynamicBuffer<SubNet> osni2
+        //            )
+        //        )
+        //            osni2.Add(marker);
 
-            //        changeCount++;
-            //        isSolarParkingSet = true;
-            //        changed = true;
-            //    }
+        //        changeCount++;
+        //        isSolarParkingSet = true;
+        //        changed = true;
+        //    }
 
-            //    if (changed)
-            //    {
-            //        LogHelper.SendLog("ParkingLot12 & ParkingLot13 fix completed", LogLevel.DEVD);
-            //        SetState();
-            //    }
-            //}
-        }
+        //    if (changed)
+        //    {
+        //        LogHelper.SendLog("ParkingLot12 & ParkingLot13 fix completed", LogLevel.DEVD);
+        //        SetState();
+        //    }
+        //}
+        //}
 
         public void FixRSClinic(bool active = true)
         {
@@ -818,7 +791,6 @@ namespace PrefabAssetFixes.Systems
                         "RS_MedicalClinic01 & RS_MedicalClinic01_Sub01 fix completed",
                         LogLevel.DEVD
                     );
-                    SetState();
                 }
             }
         }
@@ -915,7 +887,6 @@ namespace PrefabAssetFixes.Systems
             {
                 changeCount += active ? 1 : -1;
                 isLHTBusStation02Set = active;
-                SetState();
             }
         }
 
@@ -935,7 +906,6 @@ namespace PrefabAssetFixes.Systems
             {
                 changeCount += active ? 1 : -1;
                 isLHTTaxiDepot01Set = active;
-                SetState();
             }
         }
 
@@ -955,7 +925,6 @@ namespace PrefabAssetFixes.Systems
             {
                 changeCount += active ? 1 : -1;
                 isLHTTramDepot01Set = active;
-                SetState();
             }
         }
 
@@ -975,7 +944,6 @@ namespace PrefabAssetFixes.Systems
             {
                 changeCount += active ? 1 : -1;
                 isLHTCargoHarbor01Set = active;
-                SetState();
             }
         }
 
@@ -995,7 +963,6 @@ namespace PrefabAssetFixes.Systems
             {
                 changeCount += active ? 1 : -1;
                 isRHTBusStation01Set = active;
-                SetState();
             }
         }
 
@@ -1059,7 +1026,6 @@ namespace PrefabAssetFixes.Systems
                 }
 
                 LogHelper.SendLog($"NL Zone fix completed", LogLevel.DEVD);
-                SetState();
             }
         }
 
@@ -1172,7 +1138,6 @@ namespace PrefabAssetFixes.Systems
                 if (changed)
                 {
                     LogHelper.SendLog($"Additional transformer fix completed", LogLevel.DEVD);
-                    SetState();
                 }
             }
         }
@@ -1315,7 +1280,6 @@ namespace PrefabAssetFixes.Systems
             {
                 changeCount += active ? 1 : -1;
                 isFRCityHallSet = active;
-                SetState();
             }
         }
 
@@ -1375,7 +1339,6 @@ namespace PrefabAssetFixes.Systems
             }
             LogHelper.SendLog("Done boosting workers!", LogLevel.DEVD);
             isIndustrialCompanyWorkerUpdated = true;
-            SetState();
         }
 
         public void FixSaveFromSolar()
@@ -1403,7 +1366,7 @@ namespace PrefabAssetFixes.Systems
                 .WithAll<Game.Net.SubNet, Game.Buildings.ParkingFacility>()
                 .Build();
             var entities = query.ToEntityArray(Allocator.Temp);
-            LogHelper.SendLog($"Found {entities.Length} entities.");
+            LogHelper.SendLog($"Found {entities.Length} entities for solar fix.", LogLevel.DEVD);
             int processed = 0;
             foreach (var item in entities)
             {
@@ -1457,13 +1420,12 @@ namespace PrefabAssetFixes.Systems
             {
                 LogHelper.SendLog(LocaleHelper.Translate($"{Mod.Id}.ReloadSave"), LogLevel.Error);
 
-                GameManager.instance.userInterface.appBindings.ShowMessageDialog(
-                    new MessageDialog(Mod.Name, $"{Mod.Id}.ReloadSave", $"Common.OK"),
-                    x =>
-                    {
-                        //WorldHelper.GetSystem<GameScreenUISystem>().activeScreen =
-                        //    GameScreenUISystem.GameScreen.SaveGame;
-                    }
+                DialogHelper.ShowMessageDialog(
+                    Mod.Name,
+                    $"{Mod.Id}.ReloadSave",
+                    $"Common.OK",
+                    _ => { },
+                    false
                 );
             }
         }
