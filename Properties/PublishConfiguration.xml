@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
 <Publish>
   <ModId Value="113708" />
   <DisplayName Value="Prefab Asset Fixes" />
@@ -27,20 +28,29 @@ This mod makes simple fixes that prevents some assets from functioning or just t
 
 Assets that requires subobject/sublane modification requires the asset to be replopped or reset it's objects using Better Bulldozer.
 
-If you have more suggestion of fixes to be added, be sure to find me and inform me.</LongDescription>
+If you have more suggestion of fixes to be added, be sure to find me and inform me.
+
+# Socials
+In addition to the links attached on the sidebar, I'm available to contact in all of the following platforms.
+- [Paradox Forum](https://forum.paradoxplaza.com/forum/threads/1930389/)
+- Cities: Skylines Official Discord: [Thread](https://discord.com/channels/263634513861541888/1572158236788924446) | [Invitation](https://discord.com/citiesskylines)
+- Cities: Skylines Modding Discord: [Thread](https://discord.com/channels/1024242828114673724/1530639133112930565) | [Invitation](https://discord.gg/q3dzd4p5Hx)
+
+Build 1.3.2 published on 2026-12-20 17:37 UTC.</LongDescription>
   <Thumbnail Value="Properties/Thumbnail.png" />
   <Screenshot Value="Properties/Screenshot01.png" />
   <Screenshot Value="Properties/Screenshot02.png" />
   <Screenshot Value="Properties/Screenshot03.png" />
   <Screenshot Value="Properties/Screenshot04.png" />
   <Tag Value="Code Mod" />
-  <ForumLink Value="https://forum.paradoxplaza.com/forum/threads/starq-mods-assets-projects-megathread.1930389/" />
-  <ModVersion Value="1.3.1" />
-  <GameVersion Value="1.6.4*" />
+  <ForumLink Value="" />
+  <ModVersion Value="1.3.2" />
+  <GameVersion Value="1.7.0*" />
   <Dependency Id="" />
   <RequiredDLC Value="" />
-  <ChangeLog>- Added safety check to prevent 0 values for worker multiplier.
-- Reduced code and process cluters.</ChangeLog>
+  <ChangeLog>- [REMOVE] Additional Transformer option. Use **Flexible Buildings**.
+- [OPTIMIZE] Code cleanup.
+</ChangeLog>
   <ExternalLink Type="buymeacoffee" Url="https://buymeacoffee.com/starq" />
   <ExternalLink Type="discord" Url="https://discord.gg/U2PSjUzUuF" />
   <ExternalLink Type="github" Url="https://github.com/qstar-inc/cities2-PrefabAssetFixes" />

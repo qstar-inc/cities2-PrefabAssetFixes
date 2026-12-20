@@ -1,2 +1,2 @@
-- Added safety check to prevent 0 values for worker multiplier.
-- Reduced code and process cluters.
+- [REMOVE] Additional Transformer option. Use **Flexible Buildings**.
+- [OPTIMIZE] Code cleanup.

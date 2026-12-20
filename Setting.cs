@@ -1,11 +1,7 @@
-using Colossal.IO.AssetDatabase;
-using Colossal.Json;
 using Game.Modding;
 using Game.Settings;
 using PrefabAssetFixes.Systems;
-using StarQ.Shared.Extensions;
 using StarQ.Shared.Generators;
-using Unity.Entities;
 
 namespace PrefabAssetFixes
 {
@@ -20,7 +16,6 @@ namespace PrefabAssetFixes
             Hospital = true;
             HoveringPoles = true;
             USSWHospital = true;
-            //SolarParking = true;
             RSClinic = true;
             LHTBusStation02 = true;
             LHTTaxiDepot01 = true;
@@ -28,265 +23,82 @@ namespace PrefabAssetFixes
             LHTCargoHarbor01 = true;
             RHTBusStation01 = true;
             NLLowHousehold = true;
-            AdditionalTransformers = true;
             FRCiltyHall = true;
             IndustrialCompanyWorker = 1;
-            //disableSolar = false;
         }
 
         public const string FunctionalGroup = "FunctionalGroup";
         public const string VisualGroup = "VisualGroup";
-
-        [Exclude]
-        public AssetFixSystem assetFixSystem =
-            World.DefaultGameObjectInjectionWorld.GetOrCreateSystemManaged<AssetFixSystem>();
-
-        [Exclude]
-        private int _indWorker;
 
         [SettingsUISection(GeneralTab, FunctionalGroup)]
         [SettingsUISlider(
             min = 1,
             max = 20,
             step = 1,
-            scaleDragVolume = false,
+            scaleDragVolume = true,
             updateOnDragEnd = true
         )]
-        public int IndustrialCompanyWorker
-        {
-            get => _indWorker;
-            set
-            {
-                _indWorker = value;
-                assetFixSystem.UpdateIndustrialWorker(true, value == 0 ? 1 : value);
-            }
-        }
-
-        [Exclude]
-        private bool _prison;
+        public int IndustrialCompanyWorker { get; set; }
 
         [SettingsUISection(GeneralTab, VisualGroup)]
-        public bool Prison
-        {
-            get => _prison;
-            set
-            {
-                _prison = value;
-                assetFixSystem.FixPrison01(value);
-            }
-        }
-
-        [Exclude]
-        private bool _hospital;
+        public bool Prison { get; set; }
 
         [SettingsUISection(GeneralTab, VisualGroup)]
-        public bool Hospital
-        {
-            get => _hospital;
-            set
-            {
-                _hospital = value;
-                assetFixSystem.FixHostipal01(value);
-            }
-        }
+        public bool Hospital { get; set; }
 
-        [Exclude]
-        private bool _usswhospital;
-
-        [SettingsUIDisableByCondition(typeof(Setting), nameof(Has_RP_USSW))]
+        [SettingsUIDisableByCondition(
+            typeof(AssetFixSystem),
+            nameof(AssetFixSystem.HasRP_USSW),
+            true
+        )]
         [SettingsUISection(GeneralTab, VisualGroup)]
-        public bool USSWHospital
-        {
-            get => _usswhospital;
-            set
-            {
-                _usswhospital = value;
-                assetFixSystem.FixUSSWHospital(value);
-            }
-        }
+        public bool USSWHospital { get; set; }
 
-        [Exclude]
-        private bool _hoveringPoles;
-
-        [SettingsUIDisableByCondition(typeof(Setting), nameof(Has_RP_CN_or_USSW))]
+        [SettingsUIDisableByCondition(
+            typeof(AssetFixSystem),
+            nameof(AssetFixSystem.HasRP_CNorUSSW),
+            true
+        )]
         [SettingsUISection(GeneralTab, VisualGroup)]
-        public bool HoveringPoles
-        {
-            get => _hoveringPoles;
-            set
-            {
-                _hoveringPoles = value;
-                assetFixSystem.FixHoveringPoles(value);
-            }
-        }
+        public bool HoveringPoles { get; set; }
 
-        //[Exclude]
-        //[SettingsUIHidden]
-        //private bool disableSolar = false;
-
-        //[Exclude]
-        //private bool _solarParking;
-
-        //[SettingsUIDisableByCondition(typeof(Setting), nameof(disableSolar))]
-        //[SettingsUISection(GeneralTab, FunctionalGroup)]
-        //public bool SolarParking
-        //{
-        //    get => _solarParking;
-        //    set
-        //    {
-        //        _solarParking = value;
-        //        assetFixSystem.FixParkingLotSolar(value);
-        //    }
-        //}
-
-        [Exclude]
-        private bool _rs_clinic;
-
-        [SettingsUIDisableByCondition(typeof(Setting), nameof(Has_DLC_MA))]
+        [SettingsUIDisableByCondition(
+            typeof(AssetFixSystem),
+            nameof(AssetFixSystem.HasDLC_MA),
+            true
+        )]
         [SettingsUISection(GeneralTab, FunctionalGroup)]
-        public bool RSClinic
-        {
-            get => _rs_clinic;
-            set
-            {
-                _rs_clinic = value;
-                assetFixSystem.FixRSClinic(value);
-            }
-        }
-
-        [Exclude]
-        private bool _lhtBusStation02;
+        public bool RSClinic { get; set; }
 
         [SettingsUISection(GeneralTab, VisualGroup)]
-        public bool LHTBusStation02
-        {
-            get => _lhtBusStation02;
-            set
-            {
-                _lhtBusStation02 = value;
-                assetFixSystem.FixLHTBusStation02(value);
-            }
-        }
-
-        [Exclude]
-        private bool _lhtTaxiDepot01;
+        public bool LHTBusStation02 { get; set; }
 
         [SettingsUISection(GeneralTab, VisualGroup)]
-        public bool LHTTaxiDepot01
-        {
-            get => _lhtTaxiDepot01;
-            set
-            {
-                _lhtTaxiDepot01 = value;
-                assetFixSystem.FixLHTTaxiDepot01(value);
-            }
-        }
-
-        [Exclude]
-        private bool _lhtTramDepot01;
+        public bool LHTTaxiDepot01 { get; set; }
 
         [SettingsUISection(GeneralTab, VisualGroup)]
-        public bool LHTTramDepot01
-        {
-            get => _lhtTramDepot01;
-            set
-            {
-                _lhtTramDepot01 = value;
-                assetFixSystem.FixLHTTramDepot01(value);
-            }
-        }
-
-        [Exclude]
-        private bool _lhtCargoHarbor01;
+        public bool LHTTramDepot01 { get; set; }
 
         [SettingsUISection(GeneralTab, VisualGroup)]
-        public bool LHTCargoHarbor01
-        {
-            get => _lhtCargoHarbor01;
-            set
-            {
-                _lhtCargoHarbor01 = value;
-                assetFixSystem.FixLHTCargoHarbor01(value);
-            }
-        }
-
-        [Exclude]
-        private bool _rhtBusStation01;
+        public bool LHTCargoHarbor01 { get; set; }
 
         [SettingsUISection(GeneralTab, VisualGroup)]
-        public bool RHTBusStation01
-        {
-            get => _rhtBusStation01;
-            set
-            {
-                _rhtBusStation01 = value;
-                assetFixSystem.FixRHTBusStation01(value);
-            }
-        }
+        public bool RHTBusStation01 { get; set; }
 
-        [Exclude]
-        private bool _nl_LowHousehold;
-
-        [SettingsUIDisableByCondition(typeof(Setting), nameof(Has_RP_NL))]
+        [SettingsUIDisableByCondition(
+            typeof(AssetFixSystem),
+            nameof(AssetFixSystem.HasRP_NL),
+            true
+        )]
         [SettingsUISection(GeneralTab, FunctionalGroup)]
-        public bool NLLowHousehold
-        {
-            get => _nl_LowHousehold;
-            set
-            {
-                _nl_LowHousehold = value;
-                assetFixSystem.FixNLLowHousehold(value);
-            }
-        }
+        public bool NLLowHousehold { get; set; }
 
-        [Exclude]
-        private bool _additional_transformers;
-
+        [SettingsUIDisableByCondition(
+            typeof(AssetFixSystem),
+            nameof(AssetFixSystem.HasRP_FR),
+            true
+        )]
         [SettingsUISection(GeneralTab, FunctionalGroup)]
-        public bool AdditionalTransformers
-        {
-            get => _additional_transformers;
-            set
-            {
-                _additional_transformers = value;
-                assetFixSystem.FixAdditionalTransformers(value);
-            }
-        }
-
-        [Exclude]
-        private bool _fr_CityHall;
-
-        [SettingsUIDisableByCondition(typeof(Setting), nameof(Has_RP_FR))]
-        [SettingsUISection(GeneralTab, FunctionalGroup)]
-        public bool FRCiltyHall
-        {
-            get => _fr_CityHall;
-            set
-            {
-                _fr_CityHall = value;
-                assetFixSystem.FixFRCityHall(value);
-            }
-        }
-
-        private bool Has_RP_FR() => !assetFixSystem.IsActive(AssetFixSystem.PackType.RP_FR);
-
-        private bool Has_RP_CN() => !assetFixSystem.IsActive(AssetFixSystem.PackType.RP_CN);
-
-        private bool Has_RP_USSW() => !assetFixSystem.IsActive(AssetFixSystem.PackType.RP_USSW);
-
-        private bool Has_RP_NL() => !assetFixSystem.IsActive(AssetFixSystem.PackType.RP_NL);
-
-        private bool Has_RP_CN_or_USSW() => !(Has_RP_CN() && Has_RP_USSW());
-
-        private bool Has_DLC_MA() => !assetFixSystem.IsActive(AssetFixSystem.PackType.DLC_MA);
-
-#if DEBUG
-        [SettingsUIButton]
-        [SettingsUISection(AboutTab, InfoGroup)]
-        public bool Test
-        {
-            set => WorldHelper.GetSystem<TestSystem>().Test();
-        }
-#endif
+        public bool FRCiltyHall { get; set; }
     }
 }

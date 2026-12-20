@@ -1,10 +1,7 @@
 using System.Collections.Generic;
-using System.Reflection;
 using Colossal.IO.AssetDatabase;
-using Colossal.Logging;
 using Game;
 using Game.Modding;
-using Game.Settings;
 using PrefabAssetFixes.Systems;
 using StarQ.Shared.Extensions;
 using StarQ.Shared.Generators;
@@ -16,8 +13,7 @@ namespace PrefabAssetFixes
     {
         public void OnLoad(UpdateSystem updateSystem)
         {
-            LogHelper.Init(Id, log);
-            LocaleHelper.Init(Id, Name, GetReplacements);
+            StarQHelper.Init(Id, Name, log, GetReplacements);
 
             m_Setting = new Setting(this);
             m_Setting.RegisterInOptionsUI();

@@ -6,8 +6,6 @@ using Game;
 using Game.Common;
 using Game.Companies;
 using Game.Prefabs;
-using Game.SceneFlow;
-using Game.UI;
 using StarQ.Shared.Extensions;
 using Unity.Collections;
 using Unity.Entities;
@@ -17,14 +15,9 @@ namespace PrefabAssetFixes.Systems
 {
     public partial class AssetFixSystem : GameSystemBase
     {
-#nullable disable
-        public PrefabSystem prefabSystem;
-#nullable enable
-        public static int changeCount = 0;
-        public static int totalCount = 0;
+        public PrefabSystem PrefabSystem => WorldHelper.PrefabSystem;
 
         public static bool firstPass = true;
-        public static bool systemReady = false;
 
         private readonly Dictionary<string, float> polePositions = new();
 
@@ -32,8 +25,6 @@ namespace PrefabAssetFixes.Systems
         private bool isHospitalSet = false;
         private bool isPolesSet = false;
         private bool isUSSWHospitalSet = false;
-
-        //private bool isSolarParkingSet = false;
         private bool isRSClinicSet = false;
         private bool isLHTBusStation02Set = false;
         private bool isLHTTaxiDepot01Set = false;
@@ -42,14 +33,47 @@ namespace PrefabAssetFixes.Systems
         private bool isRHTBusStation01Set = false;
         private bool isNLLowHouseholdSet = false;
         private bool isFRCityHallSet = false;
-        private bool isAdditionalTransformersSet = false;
         private bool isIndustrialCompanyWorkerUpdated = false;
 
-        private bool hasRP_FR;
-        private bool hasRP_CN;
-        private bool hasRP_USSW;
-        private bool hasDLC_MA;
-        private bool hasRP_NL;
+        private static bool hasRP_FR;
+        private static bool hasRP_CN;
+        private static bool hasRP_USSW;
+        private static bool hasDLC_MA;
+        private static bool hasRP_NL;
+
+        private readonly string[] PrefabsWithPoles = new[]
+        {
+            "CN_OfficeHighA_L1_6x6",
+            "CN_OfficeHighA_L2_6x6",
+            "USSW_CommercialLow01_L1_6x6",
+            "USSW_CommercialLow01_L2_6x6",
+            "USSW_CommercialLow01_L3_6x6",
+            "USSW_CommercialLow01_L4_6x6",
+            "USSW_CommercialLow01_L1_4x4",
+            "USSW_CommercialLow01_L2_4x4",
+            "USSW_CommercialLow01_L3_4x4",
+            "USSW_CommercialLow01_L4_4x4",
+            "USSW_CommercialLow01_L5_4x4",
+            "USSW_CommercialLow02_L1_3x6",
+            "USSW_CommercialLow02_L2_3x6",
+            "USSW_CommercialLow02_L3_3x6",
+            "USSW_CommercialLow02_L4_3x6",
+            "USSW_CommercialLow02_L5_3x6",
+            "USSW_CommercialLow03_L1_3x6",
+            "USSW_CommercialLow03_L2_3x6",
+            "USSW_CommercialLow03_L3_3x6",
+            "USSW_CommercialLow03_L4_3x6",
+            "USSW_CommercialLow03_L5_3x6",
+            "USSW_CommercialLow04_L1_3x4",
+            "USSW_CommercialLow04_L2_3x4",
+            "USSW_CommercialLow04_L3_3x4",
+            "USSW_CommercialLow04_L4_3x4",
+            "USSW_CommercialLow100_L1_6x4",
+            "USSW_CommercialLow100_L2_6x4",
+            "USSW_CommercialLow100_L3_6x4",
+            "USSW_CommercialLow100_L4_6x4",
+            "USSW_CommercialLow100_L5_6x4",
+        };
 
         public static Entity FlagPoleCommercial02Entity;
         public static Entity Screen01Entity;
@@ -58,73 +82,41 @@ namespace PrefabAssetFixes.Systems
         public static Entity CarSpawnMarker;
         public static Entity parkingService04Ent;
         public static Entity parking04Ent;
-
-        public enum PackType
-        {
-            RP_FR,
-            RP_CN,
-            RP_USSW,
-            DLC_MA,
-            RP_NL,
-        }
+        private Dictionary<string, object> lastSettings = new();
 
         protected override void OnCreate()
         {
             base.OnCreate();
-            prefabSystem = WorldHelper.PrefabSystem;
-            ModHelper.AddAfterActivePlaysetOrModStatusChanged(CheckCount);
-            CheckCount();
+            ModHelper.AddAfterActivePlaysetOrModStatusChanged(GetData);
+            Mod.m_Setting.onSettingsApplied += OnGameSettingsChanged;
             Enabled = true;
-            systemReady = true;
         }
 
-        public bool IsActive(PackType packType)
+        public void OnGameSettingsChanged(Game.Settings.Setting setting)
         {
-            return packType switch
-            {
-                PackType.RP_FR => hasRP_FR,
-                PackType.RP_CN => hasRP_CN,
-                PackType.RP_USSW => hasRP_USSW,
-                PackType.DLC_MA => hasDLC_MA,
-                PackType.RP_NL => hasRP_NL,
-                _ => false,
-            };
+            StartFixes();
         }
 
-        private void CheckCount()
+        private void GetData()
         {
-            totalCount = 12;
-            // prison + prison van + recycling + hospital + solar parking +
-            // lht bus station 2 + lht taxi depot + lht tram depot +
-            // lht cargo harbor + rht bus station 1 + additional transformers +
-            // ind company worker
-
-            totalCount -= 2;
-            // prison van + recycling
-
-            totalCount -= 1;
-            // solar parking
-
             if (
-                prefabSystem.TryGetPrefab(
+                PrefabSystem.TryGetPrefab(
                     new PrefabID(nameof(AssetPackPrefab), "FR Pack Filter"),
                     out PrefabBase _
                 )
             )
             {
                 hasRP_FR = true;
-                totalCount++;
                 LogHelper.SendLog("Found RP_FR Pack", LogLevel.DEVD);
             }
             if (
-                prefabSystem.TryGetPrefab(
+                PrefabSystem.TryGetPrefab(
                     new PrefabID(nameof(BuildingPrefab), "CN_OfficeHighA_L1_6x6"),
                     out PrefabBase _
                 )
             )
             {
                 hasRP_CN = true;
-                totalCount++;
                 LogHelper.SendLog("Found RP_CN Pack", LogLevel.DEVD);
 
                 PrefabHelper.TryGetEntity(
@@ -133,14 +125,13 @@ namespace PrefabAssetFixes.Systems
                 );
             }
             if (
-                prefabSystem.TryGetPrefab(
+                PrefabSystem.TryGetPrefab(
                     new PrefabID(nameof(BuildingPrefab), "USSW_Hospital_16x14"),
                     out PrefabBase _
                 )
             )
             {
                 hasRP_USSW = true;
-                totalCount++;
                 LogHelper.SendLog("Found RP_USSW Pack", LogLevel.DEVD);
 
                 PrefabHelper.TryGetEntity(
@@ -159,25 +150,23 @@ namespace PrefabAssetFixes.Systems
                 );
             }
             if (
-                prefabSystem.TryGetPrefab(
+                PrefabSystem.TryGetPrefab(
                     new PrefabID(nameof(BuildingPrefab), "RS_MedicalClinic01"),
                     out PrefabBase _
                 )
             )
             {
                 hasDLC_MA = true;
-                totalCount++;
                 LogHelper.SendLog("Found DLC_MA Pack", LogLevel.DEVD);
             }
             if (
-                prefabSystem.TryGetPrefab(
+                PrefabSystem.TryGetPrefab(
                     new PrefabID(nameof(AssetPackPrefab), "NL Pack Filter"),
                     out PrefabBase _
                 )
             )
             {
                 hasRP_NL = true;
-                totalCount++;
                 LogHelper.SendLog("Found RP_NL Pack", LogLevel.DEVD);
             }
 
@@ -205,22 +194,20 @@ namespace PrefabAssetFixes.Systems
             Enabled = true;
             base.OnGameLoadingComplete(purpose, mode);
             if (firstPass)
-                CheckCount();
+                GetData();
         }
 
         protected override void OnGamePreload(Purpose purpose, GameMode mode)
         {
-            CheckCount();
-            if (!systemReady || prefabSystem == null)
-                return;
+            GetData();
 
             if (mode == GameMode.Editor)
             {
+                LogHelper.SendLog("Disabling all when entering Editor", LogLevel.DEVD);
                 FixPrison01(false);
                 FixHostipal01(false);
                 FixHoveringPoles(false);
                 FixUSSWHospital(false);
-                //FixParkingLotSolar(false);
                 FixRSClinic(false);
                 FixLHTBusStation02(false);
                 FixLHTTaxiDepot01(false);
@@ -228,9 +215,10 @@ namespace PrefabAssetFixes.Systems
                 FixLHTCargoHarbor01(false);
                 FixRHTBusStation01(false);
                 FixNLLowHousehold(false);
-                FixAdditionalTransformers(false);
                 FixFRCityHall(false);
                 UpdateIndustrialWorker(false, 1);
+
+                lastSettings = new();
             }
             if (mode != GameMode.Game)
                 return;
@@ -240,45 +228,46 @@ namespace PrefabAssetFixes.Systems
             base.OnGamePreload(purpose, mode);
         }
 
+        private bool HasChanged(string key, Dictionary<string, object> currentSettings) =>
+            DictionaryHelper.HasChanged(key, currentSettings, lastSettings);
+
         private void StartFixes()
         {
-            if (!systemReady)
-                return;
-            LogHelper.SendLog("Starting Fixes");
+            LogHelper.SendLog("Starting Fixes", LogLevel.DEVD);
             Setting settings = Mod.m_Setting;
-            if (settings.Prison)
-                FixPrison01();
-            if (settings.Hospital)
-                FixHostipal01();
-            if (settings.HoveringPoles && (IsActive(PackType.RP_CN) || IsActive(PackType.RP_USSW)))
-                FixHoveringPoles();
-            if (settings.USSWHospital && IsActive(PackType.RP_USSW))
-                FixUSSWHospital();
-            //if (settings.SolarParking)
-            //    FixParkingLotSolar();
-            if (settings.RSClinic && IsActive(PackType.DLC_MA))
-                FixRSClinic();
-            if (settings.LHTBusStation02)
-                FixLHTBusStation02();
-            if (settings.LHTTaxiDepot01)
-                FixLHTTaxiDepot01();
-            if (settings.LHTTramDepot01)
-                FixLHTTramDepot01();
-            if (settings.LHTCargoHarbor01)
-                FixLHTCargoHarbor01();
-            if (settings.RHTBusStation01)
-                FixRHTBusStation01();
-            if (settings.NLLowHousehold && IsActive(PackType.RP_NL))
-                FixNLLowHousehold();
-            if (settings.AdditionalTransformers)
-                FixAdditionalTransformers();
-            if (settings.FRCiltyHall && IsActive(PackType.RP_FR))
-                FixFRCityHall();
-            if (settings.IndustrialCompanyWorker != 1)
-                UpdateIndustrialWorker(
-                    true,
-                    settings.IndustrialCompanyWorker == 0 ? 1 : settings.IndustrialCompanyWorker
-                );
+            if (settings == null)
+                return;
+
+            Dictionary<string, object> current = SettingsHelper.GetCurrentSettings(settings);
+
+            if (HasChanged(nameof(settings.Prison), current))
+                FixPrison01(settings.Prison);
+            if (HasChanged(nameof(settings.Hospital), current))
+                FixHostipal01(settings.Hospital);
+            if (HasRP_CNorUSSW() && HasChanged(nameof(settings.HoveringPoles), current))
+                FixHoveringPoles(settings.HoveringPoles);
+            if (HasRP_USSW() && HasChanged(nameof(settings.USSWHospital), current))
+                FixUSSWHospital(settings.USSWHospital);
+            if (HasDLC_MA() && HasChanged(nameof(settings.RSClinic), current))
+                FixRSClinic(settings.RSClinic);
+            if (HasChanged(nameof(settings.LHTBusStation02), current))
+                FixLHTBusStation02(settings.LHTBusStation02);
+            if (HasChanged(nameof(settings.LHTTaxiDepot01), current))
+                FixLHTTaxiDepot01(settings.LHTTaxiDepot01);
+            if (HasChanged(nameof(settings.LHTTramDepot01), current))
+                FixLHTTramDepot01(settings.LHTTramDepot01);
+            if (HasChanged(nameof(settings.LHTCargoHarbor01), current))
+                FixLHTCargoHarbor01(settings.LHTCargoHarbor01);
+            if (HasChanged(nameof(settings.RHTBusStation01), current))
+                FixRHTBusStation01(settings.RHTBusStation01);
+            if (HasRP_NL() && HasChanged(nameof(settings.NLLowHousehold), current))
+                FixNLLowHousehold(settings.NLLowHousehold);
+            if (HasRP_FR() && HasChanged(nameof(settings.FRCiltyHall), current))
+                FixFRCityHall(settings.FRCiltyHall);
+            if (HasChanged(nameof(settings.IndustrialCompanyWorker), current))
+                UpdateIndustrialWorker(true, Math.Max(1, settings.IndustrialCompanyWorker));
+
+            lastSettings = current;
         }
 
         protected override void OnUpdate()
@@ -289,8 +278,6 @@ namespace PrefabAssetFixes.Systems
 
         public void FixPrison01(bool active = true)
         {
-            if (!systemReady)
-                return;
             if (!active && !isPrisonSet)
                 return;
             if (
@@ -304,14 +291,12 @@ namespace PrefabAssetFixes.Systems
                 if (!active && !firstPass)
                 {
                     pvd.m_PrisonVanCapacity = 10;
-                    changeCount--;
                     isPrisonSet = false;
                     changed = true;
                 }
                 else if (active)
                 {
                     pvd.m_PrisonVanCapacity = 20;
-                    changeCount++;
                     isPrisonSet = true;
                     changed = true;
                 }
@@ -325,8 +310,6 @@ namespace PrefabAssetFixes.Systems
 
         public void FixHostipal01(bool active = true)
         {
-            if (!systemReady)
-                return;
             if (!active && !isHospitalSet)
                 return;
 
@@ -347,7 +330,7 @@ namespace PrefabAssetFixes.Systems
                 {
                     for (int i = hospitalObj.Length - 1; i >= 00; i--)
                     {
-                        var obj = hospitalObj[i];
+                        SubObject obj = hospitalObj[i];
                         if (
                             obj.m_Prefab == parkingService04Ent
                             && Math.Round(obj.m_Position.x) == -82f
@@ -357,7 +340,6 @@ namespace PrefabAssetFixes.Systems
                             hospitalObj[i] = obj;
                         }
                     }
-                    changeCount--;
                     isHospitalSet = false;
                     changed = true;
                 }
@@ -365,14 +347,13 @@ namespace PrefabAssetFixes.Systems
                 {
                     for (int i = hospitalObj.Length - 1; i >= 00; i--)
                     {
-                        var obj = hospitalObj[i];
+                        SubObject obj = hospitalObj[i];
                         if (obj.m_Prefab == parking04Ent && Math.Round(obj.m_Position.x) == -82f)
                         {
                             obj.m_Prefab = parkingService04Ent;
                             hospitalObj[i] = obj;
                         }
                     }
-                    changeCount++;
                     isHospitalSet = true;
                     changed = true;
                 }
@@ -385,60 +366,19 @@ namespace PrefabAssetFixes.Systems
 
         public void FixHoveringPoles(bool active = true)
         {
-            if (!systemReady)
+            if (!(hasRP_USSW || hasRP_CN) || (!active && !isPolesSet))
                 return;
-            if (!(IsActive(PackType.RP_USSW) || IsActive(PackType.RP_CN)))
-                return;
-            if (!active && !isPolesSet)
-                return;
-
-            List<string> prefabNames = new()
-            {
-                "CN_OfficeHighA_L1_6x6",
-                "CN_OfficeHighA_L2_6x6",
-                "USSW_CommercialLow01_L1_6x6",
-                "USSW_CommercialLow01_L2_6x6",
-                "USSW_CommercialLow01_L3_6x6",
-                "USSW_CommercialLow01_L4_6x6",
-                "USSW_CommercialLow01_L1_4x4",
-                "USSW_CommercialLow01_L2_4x4",
-                "USSW_CommercialLow01_L3_4x4",
-                "USSW_CommercialLow01_L4_4x4",
-                "USSW_CommercialLow01_L5_4x4",
-                "USSW_CommercialLow02_L1_3x6",
-                "USSW_CommercialLow02_L2_3x6",
-                "USSW_CommercialLow02_L3_3x6",
-                "USSW_CommercialLow02_L4_3x6",
-                "USSW_CommercialLow02_L5_3x6",
-                "USSW_CommercialLow03_L1_3x6",
-                "USSW_CommercialLow03_L2_3x6",
-                "USSW_CommercialLow03_L3_3x6",
-                "USSW_CommercialLow03_L4_3x6",
-                "USSW_CommercialLow03_L5_3x6",
-                "USSW_CommercialLow04_L1_3x4",
-                "USSW_CommercialLow04_L2_3x4",
-                "USSW_CommercialLow04_L3_3x4",
-                "USSW_CommercialLow04_L4_3x4",
-                "USSW_CommercialLow100_L1_6x4",
-                "USSW_CommercialLow100_L2_6x4",
-                "USSW_CommercialLow100_L3_6x4",
-                "USSW_CommercialLow100_L4_6x4",
-                "USSW_CommercialLow100_L5_6x4",
-            };
 
             bool changed = false;
 
-            foreach (string prefabName in prefabNames)
+            foreach (string prefabName in PrefabsWithPoles)
             {
                 if (AddOn_FixPolesInRP(prefabName, active))
                     changed = true;
             }
 
             if (changed)
-            {
-                changeCount += active ? 1 : -1;
                 isPolesSet = active;
-            }
         }
 
         public bool AddOn_FixPolesInRP(string prefabName, bool active)
@@ -459,7 +399,7 @@ namespace PrefabAssetFixes.Systems
                 int sl = 0;
                 for (int i = objBuffer.Length - 1; i >= 0; i--)
                 {
-                    var subObject = objBuffer[i];
+                    SubObject subObject = objBuffer[i];
                     if (
                         prefabName.StartsWith("CN")
                         && EntityManager.Exists(FlagPoleCommercial02Entity)
@@ -551,11 +491,7 @@ namespace PrefabAssetFixes.Systems
 
         public void FixUSSWHospital(bool active = true)
         {
-            if (!systemReady)
-                return;
-            if (!IsActive(PackType.RP_USSW))
-                return;
-            if (!active && !isUSSWHospitalSet)
+            if (!hasRP_USSW || (!active && !isUSSWHospitalSet))
                 return;
             if (
                 !PrefabHelper.TryGetEntity(
@@ -585,7 +521,6 @@ namespace PrefabAssetFixes.Systems
                         m_Probability = 100,
                     }
                 );
-                changeCount--;
                 isUSSWHospitalSet = false;
                 changed = true;
             }
@@ -600,7 +535,6 @@ namespace PrefabAssetFixes.Systems
                     }
                 }
 
-                changeCount++;
                 isUSSWHospitalSet = true;
                 changed = true;
             }
@@ -611,134 +545,9 @@ namespace PrefabAssetFixes.Systems
             }
         }
 
-        //public void FixParkingLotSolar(bool active = true)
-        //{
-        //    return;
-        //if (!systemReady)
-        //    return;
-        //if (!active && !isSolarParkingSet)
-        //    return;
-        //if (
-        //    PrefabHelper.TryGetEntity(
-        //        new PrefabID(nameof(BuildingPrefab), "ParkingLot12"),
-        //        out Entity ParkingLot12Entity
-        //    )
-        //    && PrefabHelper.TryGetEntity(
-        //        new PrefabID(nameof(BuildingPrefab), "ParkingLot13"),
-        //        out Entity ParkingLot13Entity
-        //    )
-        //    && PrefabHelper.TryGetEntity(
-        //        new PrefabID("PowerLinePrefab", "Low-voltage Marker"),
-        //        out Entity powerLineEntity
-        //    )
-        //)
-        //{
-        //    bool changed = false;
-
-        //    if (!active && !firstPass)
-        //    {
-        //        EntityManager.RemoveComponent<SolarPoweredData>(ParkingLot12Entity);
-        //        EntityManager.RemoveComponent<SolarPoweredData>(ParkingLot13Entity);
-        //        EntityManager.RemoveComponent<PowerPlantData>(ParkingLot12Entity);
-        //        EntityManager.RemoveComponent<PowerPlantData>(ParkingLot13Entity);
-
-        //        if (
-        //            EntityManager.TryGetBuffer(
-        //                ParkingLot12Entity,
-        //                false,
-        //                out DynamicBuffer<SubNet> osni1
-        //            )
-        //        )
-        //        {
-        //            for (int i = osni1.Length - 1; i >= 0; i--)
-        //            {
-        //                if (osni1[i].m_Prefab == powerLineEntity)
-        //                {
-        //                    osni1.RemoveAt(i);
-        //                    break;
-        //                }
-        //            }
-        //        }
-
-        //        if (
-        //            EntityManager.TryGetBuffer(
-        //                ParkingLot13Entity,
-        //                false,
-        //                out DynamicBuffer<SubNet> osni2
-        //            )
-        //        )
-        //        {
-        //            for (int i = osni2.Length - 1; i >= 0; i--)
-        //            {
-        //                if (osni2[i].m_Prefab == powerLineEntity)
-        //                {
-        //                    osni2.RemoveAt(i);
-        //                    break;
-        //                }
-        //            }
-        //        }
-
-        //        changeCount--;
-        //        isSolarParkingSet = false;
-        //        changed = true;
-        //    }
-        //    else if (active)
-        //    {
-        //        float3 f3 = new(0, 0, 12);
-        //        SubNet marker = new()
-        //        {
-        //            m_Prefab = powerLineEntity,
-        //            m_Curve = new Colossal.Mathematics.Bezier4x3(f3, f3, f3, f3),
-        //            m_NodeIndex = new int2(999, 999),
-        //            m_ParentMesh = new int2(-1, -1),
-        //            m_Snapping = new bool2(true, false),
-        //        };
-
-        //        SolarPoweredData solarPoweredData1 = new() { m_Production = 2500 };
-        //        SolarPoweredData solarPoweredData2 = new() { m_Production = 7500 };
-
-        //        EntityManager.AddComponentData(ParkingLot12Entity, solarPoweredData1);
-        //        EntityManager.AddComponent<PowerPlantData>(ParkingLot12Entity);
-        //        if (
-        //            EntityManager.TryGetBuffer(
-        //                ParkingLot12Entity,
-        //                false,
-        //                out DynamicBuffer<SubNet> osni1
-        //            )
-        //        )
-        //            osni1.Add(marker);
-
-        //        EntityManager.AddComponentData(ParkingLot13Entity, solarPoweredData2);
-        //        EntityManager.AddComponent<PowerPlantData>(ParkingLot13Entity);
-        //        if (
-        //            EntityManager.TryGetBuffer(
-        //                ParkingLot13Entity,
-        //                false,
-        //                out DynamicBuffer<SubNet> osni2
-        //            )
-        //        )
-        //            osni2.Add(marker);
-
-        //        changeCount++;
-        //        isSolarParkingSet = true;
-        //        changed = true;
-        //    }
-
-        //    if (changed)
-        //    {
-        //        LogHelper.SendLog("ParkingLot12 & ParkingLot13 fix completed", LogLevel.DEVD);
-        //        SetState();
-        //    }
-        //}
-        //}
-
         public void FixRSClinic(bool active = true)
         {
-            if (!systemReady)
-                return;
-            if (!IsActive(PackType.DLC_MA))
-                return;
-            if (!active && !isRSClinicSet)
+            if (!hasDLC_MA || (!active && !isRSClinicSet))
                 return;
 
             if (
@@ -770,7 +579,6 @@ namespace PrefabAssetFixes.Systems
                     storage1.m_Limit = 100;
                     storage2.m_Limit = 100;
 
-                    changeCount--;
                     isRSClinicSet = false;
                     changed = true;
                 }
@@ -779,7 +587,6 @@ namespace PrefabAssetFixes.Systems
                     storage1.m_Limit = 1000;
                     storage2.m_Limit = 1000;
 
-                    changeCount++;
                     isRSClinicSet = true;
                     changed = true;
                 }
@@ -811,7 +618,7 @@ namespace PrefabAssetFixes.Systems
                 return false;
             for (int i = subNets.Length - 1; i >= 0; i--)
             {
-                var subNet = subNets[i];
+                SubNet subNet = subNets[i];
 
                 if (prefabName == "BusStation01")
                 {
@@ -850,7 +657,7 @@ namespace PrefabAssetFixes.Systems
             {
                 for (int i = subObjects.Length - 1; i >= 0; i--)
                 {
-                    var subObject = subObjects[i];
+                    SubObject subObject = subObjects[i];
 
                     if (
                         subObject.m_Prefab == SlowDownDecal01Entity
@@ -873,8 +680,6 @@ namespace PrefabAssetFixes.Systems
 
         public void FixLHTBusStation02(bool active = true)
         {
-            if (!systemReady)
-                return;
             if (!active && !isLHTBusStation02Set)
                 return;
 
@@ -884,16 +689,11 @@ namespace PrefabAssetFixes.Systems
                 changed = true;
 
             if (changed)
-            {
-                changeCount += active ? 1 : -1;
                 isLHTBusStation02Set = active;
-            }
         }
 
         public void FixLHTTaxiDepot01(bool active = true)
         {
-            if (!systemReady)
-                return;
             if (!active && !isLHTTaxiDepot01Set)
                 return;
 
@@ -903,16 +703,11 @@ namespace PrefabAssetFixes.Systems
                 changed = true;
 
             if (changed)
-            {
-                changeCount += active ? 1 : -1;
                 isLHTTaxiDepot01Set = active;
-            }
         }
 
         public void FixLHTTramDepot01(bool active = true)
         {
-            if (!systemReady)
-                return;
             if (!active && !isLHTTramDepot01Set)
                 return;
 
@@ -922,16 +717,11 @@ namespace PrefabAssetFixes.Systems
                 changed = true;
 
             if (changed)
-            {
-                changeCount += active ? 1 : -1;
                 isLHTTramDepot01Set = active;
-            }
         }
 
         public void FixLHTCargoHarbor01(bool active = true)
         {
-            if (!systemReady)
-                return;
             if (!active && !isLHTCargoHarbor01Set)
                 return;
 
@@ -941,16 +731,11 @@ namespace PrefabAssetFixes.Systems
                 changed = true;
 
             if (changed)
-            {
-                changeCount += active ? 1 : -1;
                 isLHTCargoHarbor01Set = active;
-            }
         }
 
         public void FixRHTBusStation01(bool active = true)
         {
-            if (!systemReady)
-                return;
             if (!active && !isRHTBusStation01Set)
                 return;
 
@@ -960,19 +745,12 @@ namespace PrefabAssetFixes.Systems
                 changed = true;
 
             if (changed)
-            {
-                changeCount += active ? 1 : -1;
                 isRHTBusStation01Set = active;
-            }
         }
 
         public void FixNLLowHousehold(bool active = true)
         {
-            if (!systemReady)
-                return;
-            if (!IsActive(PackType.RP_NL))
-                return;
-            if (!active && !isNLLowHouseholdSet)
+            if (!hasRP_NL || (!active && !isNLLowHouseholdSet))
                 return;
             if (
                 !PrefabHelper.TryGetEntity(
@@ -991,13 +769,11 @@ namespace PrefabAssetFixes.Systems
             bool changed = false;
             if (!active && !firstPass)
             {
-                changeCount--;
                 isNLLowHouseholdSet = false;
                 changed = true;
             }
             else if (active)
             {
-                changeCount++;
                 isNLLowHouseholdSet = true;
                 changed = true;
             }
@@ -1007,12 +783,14 @@ namespace PrefabAssetFixes.Systems
                     .QueryBuilder()
                     .WithAll<SpawnableBuildingData>()
                     .Build();
-                var zoneBuildings = zoneBuildingsEntity.ToEntityArray(Allocator.Temp);
+                using NativeArray<Entity> zoneBuildings = zoneBuildingsEntity.ToEntityArray(
+                    Allocator.Temp
+                );
                 zoneProps1.m_ResidentialProperties = active ? 2 : 1;
                 zoneProps2.m_ResidentialProperties = active ? 2 : 1;
                 EntityManager.SetComponentData(zoneEntity1, zoneProps1);
                 EntityManager.SetComponentData(zoneEntity2, zoneProps2);
-                foreach (var building in zoneBuildings)
+                foreach (Entity building in zoneBuildings)
                 {
                     if (
                         EntityManager.TryGetComponent(building, out SpawnableBuildingData sbd)
@@ -1029,126 +807,9 @@ namespace PrefabAssetFixes.Systems
             }
         }
 
-        public void FixAdditionalTransformers(bool active = true)
-        {
-            if (!systemReady)
-                return;
-            if (!active && !isAdditionalTransformersSet)
-                return;
-            if (
-                PrefabHelper.TryGetEntity(
-                    new PrefabID(
-                        nameof(BuildingPrefab),
-                        "SolarPowerStation01 Additional Transformer Station"
-                    ),
-                    out Entity additionalTransformerEntity
-                )
-                && EntityManager.TryGetBuffer(
-                    additionalTransformerEntity,
-                    false,
-                    out DynamicBuffer<ServiceUpgradeBuilding> serviceUpgradeBuilding
-                )
-            )
-            {
-                bool changed = false;
-
-                List<string> buildings = new()
-                {
-                    "NuclearPowerPlant01",
-                    "HydroelectricPowerPlant01",
-                };
-
-                if (!active && !firstPass)
-                {
-                    for (int i = 0; i < buildings.Count; i++)
-                    {
-                        if (
-                            !PrefabHelper.TryGetEntity(
-                                new PrefabID(nameof(BuildingPrefab), buildings[i]),
-                                out Entity powerBuildingEntity
-                            ) || !EntityManager.HasComponent<PowerPlantData>(powerBuildingEntity)
-                        )
-                            continue;
-
-                        if (!EntityManager.HasBuffer<BuildingUpgradeElement>(powerBuildingEntity))
-                            EntityManager.AddBuffer<BuildingUpgradeElement>(powerBuildingEntity);
-
-                        var buildingUpgradeElement =
-                            EntityManager.GetBuffer<BuildingUpgradeElement>(
-                                powerBuildingEntity,
-                                false
-                            );
-
-                        for (int j = buildingUpgradeElement.Length - 1; j >= 0; j--)
-                        {
-                            if (buildingUpgradeElement[j].m_Upgrade == additionalTransformerEntity)
-                            {
-                                buildingUpgradeElement.RemoveAt(j);
-                                break;
-                            }
-                        }
-
-                        for (int j = serviceUpgradeBuilding.Length - 1; j >= 0; j--)
-                        {
-                            if (serviceUpgradeBuilding[j].m_Building == powerBuildingEntity)
-                            {
-                                serviceUpgradeBuilding.RemoveAt(j);
-                                break;
-                            }
-                        }
-                    }
-
-                    changeCount--;
-                    isAdditionalTransformersSet = false;
-                    changed = true;
-                }
-                else if (active)
-                {
-                    for (int i = 0; i < buildings.Count; i++)
-                    {
-                        if (
-                            !PrefabHelper.TryGetEntity(
-                                new PrefabID(nameof(BuildingPrefab), buildings[i]),
-                                out Entity powerBuildingEntity
-                            ) || !EntityManager.HasComponent<PowerPlantData>(powerBuildingEntity)
-                        )
-                            continue;
-
-                        if (!EntityManager.HasBuffer<BuildingUpgradeElement>(powerBuildingEntity))
-                            EntityManager.AddBuffer<BuildingUpgradeElement>(powerBuildingEntity);
-
-                        var buildingUpgradeElement =
-                            EntityManager.GetBuffer<BuildingUpgradeElement>(
-                                powerBuildingEntity,
-                                false
-                            );
-
-                        buildingUpgradeElement.Add(
-                            new BuildingUpgradeElement() { m_Upgrade = additionalTransformerEntity }
-                        );
-                        serviceUpgradeBuilding.Add(
-                            new ServiceUpgradeBuilding() { m_Building = powerBuildingEntity }
-                        );
-                    }
-
-                    changeCount++;
-                    isAdditionalTransformersSet = true;
-                    changed = true;
-                }
-                if (changed)
-                {
-                    LogHelper.SendLog($"Additional transformer fix completed", LogLevel.DEVD);
-                }
-            }
-        }
-
         public void FixFRCityHall(bool active = true)
         {
-            if (!systemReady)
-                return;
-            if (!IsActive(PackType.RP_FR))
-                return;
-            if (!active && !isFRCityHallSet)
+            if (!hasRP_FR || (!active && !isFRCityHallSet))
                 return;
             bool changed = false;
 
@@ -1277,15 +938,12 @@ namespace PrefabAssetFixes.Systems
             }
 
             if (changed)
-            {
-                changeCount += active ? 1 : -1;
                 isFRCityHallSet = active;
-            }
         }
 
         public void UpdateIndustrialWorker(bool active = true, int value = 1)
         {
-            if (!isIndustrialCompanyWorkerUpdated && !active)
+            if (!active && !isIndustrialCompanyWorkerUpdated)
                 return;
 
             if (value == 1)
@@ -1361,14 +1019,14 @@ namespace PrefabAssetFixes.Systems
             )
                 return;
 
-            var query = SystemAPI
+            EntityQuery query = SystemAPI
                 .QueryBuilder()
                 .WithAll<Game.Net.SubNet, Game.Buildings.ParkingFacility>()
                 .Build();
-            var entities = query.ToEntityArray(Allocator.Temp);
+            using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
             LogHelper.SendLog($"Found {entities.Length} entities for solar fix.", LogLevel.DEVD);
             int processed = 0;
-            foreach (var item in entities)
+            foreach (Entity item in entities)
             {
                 if (PrefabHelper.TryFindPrefabRef(item, out Entity PrefabRef))
                 {
@@ -1390,7 +1048,6 @@ namespace PrefabAssetFixes.Systems
                                 && (NetRef == powerLineEntity)
                             )
                             {
-                                //osni1.RemoveAt(i);
                                 LogHelper.SendLog("Removed power line from a parking lot sub-net.");
                                 processed++;
                                 doneEntity = true;
@@ -1404,12 +1061,7 @@ namespace PrefabAssetFixes.Systems
                                         out Game.Buildings.Building b
                                     )
                                 )
-                                {
                                     EntityManager.AddComponent<Deleted>(b.m_RoadEdge);
-                                    //EntityManager.AddComponent<Updated>(item);
-                                    //EntityManager.AddComponent<Highlighted>(item);
-                                }
-                                //osni1 = new();
                                 break;
                             }
                         }
@@ -1418,7 +1070,7 @@ namespace PrefabAssetFixes.Systems
             }
             if (processed > 0)
             {
-                LogHelper.SendLog(LocaleHelper.Translate($"{Mod.Id}.ReloadSave"), LogLevel.Error);
+                LogHelper.SendLog(LocaleHelper.Translate($"{Mod.Id}.ReloadSave"), LogLevel.Info);
 
                 DialogHelper.ShowMessageDialog(
                     Mod.Name,
@@ -1429,5 +1081,17 @@ namespace PrefabAssetFixes.Systems
                 );
             }
         }
+
+        internal static bool HasRP_FR() => hasRP_FR;
+
+        internal static bool HasRP_CN() => hasRP_CN;
+
+        internal static bool HasRP_USSW() => hasRP_USSW;
+
+        internal static bool HasRP_NL() => hasRP_NL;
+
+        internal static bool HasRP_CNorUSSW() => hasRP_CN && hasRP_USSW;
+
+        internal static bool HasDLC_MA() => hasDLC_MA;
     }
 }

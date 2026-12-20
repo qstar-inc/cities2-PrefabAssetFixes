@@ -16,7 +16,7 @@ This mod makes simple fixes that prevents some assets from functioning or just t
 * Modern Medical Clinic Storage: Change the Modern Medical Clinic Storage capacity from 0.1t to 1t.
 
 ### Region Packs
-* Hovering Poles &amp; Signs: Fix hovering poles and signs present in China and US South West Region Packs.
+* Hovering Poles & Signs: Fix hovering poles and signs present in China and US South West Region Packs.
 * USSW Hospital Ambulance Jam: Remove the USSW Hospitals' car spawn location, so ambulances don't drive through concrete wall.
 * NL Low Density Household: Change household count for NL low density houses from 1 to 2.
 * FR City Hall: Allow the FR City Hall to unlock items unlocked by the vanilla City Hall.
