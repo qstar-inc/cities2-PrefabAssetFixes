@@ -1403,6 +1403,8 @@ namespace PrefabAssetFixes.Systems
                                         item,
                                         out Game.Buildings.Building b
                                     )
+                                    // Null once the road is gone, e.g. on the load after this ran
+                                    && EntityManager.Exists(b.m_RoadEdge)
                                 )
                                 {
                                     EntityManager.AddComponent<Deleted>(b.m_RoadEdge);
